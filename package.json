@@ -1,0 +1,11 @@
+{
+  "name": "minor-depth-visualization",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive visualization of depth-r minors, the grad ∇_r, bounded expansion and nowhere density.",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/"
+  }
+}

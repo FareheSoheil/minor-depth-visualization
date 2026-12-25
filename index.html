@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Depth-r minors and graph density</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Structural sparsity</p>
+      <h1>Depth-<i>r</i> minors and graph density</h1>
+      <p class="lede">
+        Contract disjoint connected pieces of radius at most <i>r</i> and a sparse-looking graph can turn dense.
+        How dense it can get, as a function of <i>r</i>, separates <b>bounded expansion</b> from
+        <b>nowhere dense</b> from <b>somewhere dense</b> classes.
+      </p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card concepts" aria-labelledby="concepts-h">
+      <details open>
+        <summary id="concepts-h">Definitions in brief</summary>
+        <div class="concept-grid">
+          <div>
+            <h4>Depth-<i>r</i> minor</h4>
+            <p>H ≼<sub><i>r</i></sub> G if there are disjoint vertex sets B<sub>v</sub> ⊆ V(G), one per v ∈ V(H),
+              each inducing a connected subgraph of <b>radius ≤ <i>r</i></b> (some centre reaches all of B<sub>v</sub>
+              within <i>r</i> steps inside B<sub>v</sub>), and for every edge uv of H some edge of G joins B<sub>u</sub> and B<sub>v</sub>.
+              Depth-0 minors are just subgraphs.</p>
+          </div>
+          <div>
+            <h4>Grad ∇<sub><i>r</i></sub></h4>
+            <p>∇<sub><i>r</i></sub>(G) = max { |E(H)| / |V(H)| : H ≼<sub><i>r</i></sub> G }. It grows with <i>r</i>,
+              because a depth-(<i>r</i>−1) minor is also a depth-<i>r</i> minor. Computing it exactly is NP-hard, so this page shows
+              <b>lower bounds</b> ∇̃<sub><i>r</i></sub>, each witnessed by an actual minor drawn on screen.</p>
+          </div>
+          <div>
+            <h4>Bounded expansion</h4>
+            <p>A class 𝒞 has bounded expansion if there is a function f with ∇<sub><i>r</i></sub>(G) ≤ f(<i>r</i>)
+              for every G ∈ 𝒞 and every <i>r</i>. The density of shallow minors may depend on <i>r</i>, but not on the size of G.
+              Examples: planar graphs, bounded degree, excluded (topological) minors.</p>
+          </div>
+          <div>
+            <h4>Nowhere dense</h4>
+            <p>𝒞 is nowhere dense if for every <i>r</i> there is t(<i>r</i>) such that K<sub>t(<i>r</i>)</sub> is not a depth-<i>r</i>
+              minor of any G ∈ 𝒞. Equivalently (for subgraph-closed classes) ∇<sub><i>r</i></sub>(G) ≤ |V(G)|<sup>o(1)</sup>.
+              Since K<sub>t</sub> has density (t−1)/2, bounded expansion ⇒ nowhere dense. Not nowhere dense = <b>somewhere dense</b>.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section id="explorer" aria-labelledby="explorer-h">
+      <h2 id="explorer-h"><span class="num">1</span> Explorer: contract balls of radius <i>r</i></h2>
+      <p class="section-lede">Pick a graph and a radius. The search grows balls of radius ≤ <i>r</i> around chosen centres,
+        contracts them, and keeps the minor whose densest part is densest. Hover to link a branch set with its minor vertex;
+        click vertices to choose centres yourself.</p>
+
+      <div class="card controls">
+        <label class="param family-param">
+          <span>Graph family</span>
+          <select id="family"></select>
+        </label>
+        <div id="params" class="params"></div>
+        <label class="param radius-param">
+          <span>Radius <i>r</i> = <b data-r></b></span>
+          <input id="radius" type="range" min="0" step="1">
+        </label>
+        <div class="buttons">
+          <button id="optimize" class="primary">Optimize harder</button>
+          <button id="clearCenters">Pick centres by hand</button>
+        </div>
+        <fieldset class="highlight">
+          <legend>Highlight</legend>
+          <label><input type="radio" name="highlight" value="dense" checked> densest part of H</label>
+          <label><input type="radio" name="highlight" value="clique"> largest clique in H</label>
+        </fieldset>
+        <p id="status" class="status" role="status"></p>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span>density of G, |E|/|V|</span>
+          <b id="heroBase">–</b>
+        </div>
+        <div class="hero-arrow" aria-hidden="true">→</div>
+        <div class="hero-stat accent">
+          <span>∇<sub><i>r</i></sub>(G) ≥ (best depth-<span data-r></span> minor found)</span>
+          <b id="heroDensity">–</b>
+        </div>
+        <div class="hero-stat">
+          <span>largest clique depth-<span data-r></span> minor found</span>
+          <b>K<sub id="heroClique">–</sub></b>
+        </div>
+      </div>
+
+      <div class="views">
+        <figure class="card view">
+          <figcaption>
+            <b>G</b> <span id="graphLabel" class="muted"></span>
+            <span class="caption-help">coloured = branch sets in the witness · ringed = centre</span>
+          </figcaption>
+          <canvas id="gCanvas" aria-label="The graph G with its branch sets coloured"></canvas>
+          <div id="statsG" class="stats"></div>
+        </figure>
+        <figure class="card view">
+          <figcaption>
+            <b>H</b> <span class="muted">= G with every branch set contracted (a depth-<span data-r></span> minor)</span>
+            <span class="caption-help">node size ∝ √|branch set|</span>
+          </figcaption>
+          <canvas id="hCanvas" aria-label="The depth-r minor H"></canvas>
+          <div id="statsH" class="stats"></div>
+        </figure>
+      </div>
+
+      <div class="card family-note">
+        <h3>What to look for</h3>
+        <p id="familyNote"></p>
+      </div>
+
+      <div class="card">
+        <h3>How the best minor grows with the radius (this graph)</h3>
+        <div class="two-charts">
+          <div><div class="chart-title">Best density found, ∇̃<sub>r</sub></div><div id="profileChart"></div></div>
+          <div><div class="chart-title">Largest clique minor found, ω̃<sub>r</sub></div><div id="profileCliqueChart"></div></div>
+        </div>
+        <p class="note">Running maximum over <i>r</i> (a depth-(<i>r</i>−1) minor is also a depth-<i>r</i> minor). The vertical line marks the current radius.</p>
+        <details class="table-view"><summary>Table view</summary><div id="profileTable" class="table-wrap"></div></details>
+      </div>
+    </section>
+
+    <section id="classes" aria-labelledby="classes-h">
+      <h2 id="classes-h"><span class="num">2</span> Bounded expansion vs nowhere dense</h2>
+      <p class="section-lede">
+        Properties of a <i>class</i> are about what happens as members grow. Each class below is a sequence of
+        graphs; for each member and each radius the same search measures ∇̃<sub>r</sub> and ω̃<sub>r</sub>.
+        <b>Bounded expansion</b>: every density line levels off. <b>Nowhere dense</b>: density may keep growing, but slowly
+        (n<sup>o(1)</sup>), while clique minors at each fixed depth stay bounded. <b>Somewhere dense</b>: at some radius,
+        cliques of every size appear.
+      </p>
+
+      <div id="classSummary" class="card">
+        <div class="summary-head">
+          <h3>All four classes at radius <i>r</i> = <b data-r-label>1</b></h3>
+          <label class="param inline">
+            <span>r</span>
+            <input id="classRadius" type="range" min="0" max="3" step="1" value="1">
+          </label>
+          <span id="classProgress" class="muted" role="status">Measuring members…</span>
+        </div>
+        <div class="two-charts">
+          <div><div class="chart-title">Best density found, ∇̃<sub>r</sub>, against size</div><div data-chart="density"></div></div>
+          <div><div class="chart-title">Largest clique minor found, ω̃<sub>r</sub>, against size</div><div data-chart="clique"></div></div>
+        </div>
+        <p class="note">Flat = bounded. The somewhere dense class grows like a power of n (here ≈ √n), the nowhere dense one
+          only like log n / log log n. Values are lower bounds from a randomized search, so small wiggles are noise.</p>
+      </div>
+
+      <div id="classGrid" class="class-grid"></div>
+    </section>
+
+    <footer class="footer">
+      <p>Reference: J. Nešetřil and P. Ossona de Mendez, <i>Sparsity: Graphs, Structures, and Algorithms</i>, Springer 2012.
+        Densest subgraphs via Greedy++ (Boob et al., 2020); cliques via Bron–Kerbosch with pivoting.</p>
+    </footer>
+  </main>
+
+  <div id="canvasTooltip" class="canvas-tooltip" hidden></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

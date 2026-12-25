@@ -1,44 +1,49 @@
-// The "bounded expansion vs nowhere dense" comparison: four graph classes, each a
-// sequence of growing members, measured at radii r = 0..R_CLASS.
+// "Bounded expansion vs nowhere dense": four graph classes, each a sequence of
+// growing members, measured at radii r = 0..R_CLASS in a worker. Shown as tabs:
+// a comparison of all four, then one tab per class.
 
 import { LineChart } from './charts.js';
+import { setMath, typeset } from './math.js';
 
 export const R_CLASS = 3;
-const SERIES_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
+const R_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
 
 export const CLASSES = [
   {
     id: 'grid',
-    title: 'Planar grids',
-    plain: 'Planar grids',
+    tab: 'Grids',
     nested: true,
-    verdict: 'Bounded expansion',
+    verdict: 'bounded expansion',
     tone: 'be',
     color: 'var(--series-1)',
-    members: [4, 6, 9, 13, 18, 24].map((w) => ({ label: `${w}×${w}`, family: 'grid', params: { w, h: w } })),
-    explain:
-      'Every line flattens out below 3 (planar graphs have fewer than 3|V| edges and planarity survives contraction). ' +
-      'The bound does not even depend on r. Clique minors stay at most 4, because K<sub>5</sub> is not planar. ' +
-      '(Each grid contains the previous one, so values are carried forward as a running maximum over members.)',
+    members: [4, 6, 9, 13, 18, 24].map((w) => ({
+      tick: `${w}×${w}`,
+      label: `$${w} \\times ${w}$`,
+      family: 'grid',
+      params: { w, h: w },
+    })),
+    text: 'Planar: $\\nabla_r(G) < 3$ and $K_5 \\not\\preccurlyeq_r G$ for every $r$.',
   },
   {
     id: 'growsub',
-    title: 'K<sub>k</sub> with k subdivision vertices per edge',
-    plain: 'Kₖ, k subdivisions per edge',
-    verdict: 'Bounded expansion',
+    tab: '$K_k^{(k)}$',
+    verdict: 'bounded expansion',
     tone: 'be',
     color: 'var(--series-2)',
-    members: [3, 4, 5, 6, 7, 8, 9].map((k) => ({ label: `k=${k}`, family: 'subclique', params: { k, s: k } })),
-    explain:
-      'K<sub>k</sub> appears as a depth-r minor only while k ≤ 2r, so for a fixed r only the first few members are dense: ' +
-      'each line rises, peaks, and falls back towards 1. Every ∇<sub>r</sub> is bounded, but the bound f(r) ≈ r grows with r ' +
-      '(take faster subdivisions and f grows as fast as you like). Bounded expansion only asks for <i>some</i> f.',
+    members: [3, 4, 5, 6, 7, 8, 9].map((k) => ({
+      tick: `k=${k}`,
+      label: `$K_{${k}}^{(${k})}$`,
+      family: 'subclique',
+      params: { k, s: k },
+    })),
+    text:
+      '$K_k \\preccurlyeq_r K_k^{(k)}$ once $k \\le 2r$; for fixed $r$ the larger members are sparse, ' +
+      'so $\\sup_k \\nabla_r\\big(K_k^{(k)}\\big) = f(r) < \\infty$, with $f$ growing in $r$.',
   },
   {
     id: 'girth',
-    title: 'Girth ≥ maximum degree',
-    plain: 'Girth ≥ max degree',
-    verdict: 'Nowhere dense, not bounded expansion',
+    tab: '$\\operatorname{girth} \\ge \\Delta$',
+    verdict: 'nowhere dense, not bounded expansion',
     tone: 'nd',
     color: 'var(--series-3)',
     members: [
@@ -47,158 +52,169 @@ export const CLASSES = [
       { d: 5, n: 150 },
       { d: 6, n: 400 },
       { d: 7, n: 1100 },
-    ].map(({ d, n }) => ({ label: `Δ=${d}`, family: 'highgirth', params: { d, g: d, n, seed: 1 } })),
-    explain:
-      'Already at r = 0 the density is about Δ/2 and grows without bound, so this is <b>not</b> bounded expansion. ' +
-      'But a triangle in a depth-r minor needs a cycle of length ≤ 3(2r+1) in G, so once girth &gt; 6r+3 every depth-r minor ' +
-      'is triangle-free: for each fixed r the clique minors are bounded, which is exactly nowhere density. ' +
-      'At r = 0 you see ω = 2 throughout and at r = 1 it stalls around 5. For r ≥ 2 the members a browser can build ' +
-      '(girth ≤ 7) are still below the threshold 6r+3, so their cliques keep growing here; they stop only for much larger members. ' +
-      'The growth of ∇<sub>r</sub> is also slow: about log n / log log n, i.e. n<sup>o(1)</sup>.',
+    ].map(({ d, n }) => ({
+      tick: `Δ=${d}`,
+      label: `$\\Delta = ${d}$`,
+      family: 'highgirth',
+      params: { d, g: d, n, seed: 1 },
+    })),
+    text:
+      '$\\nabla_0(G) \\approx \\Delta/2 \\to \\infty$, but $\\operatorname{girth}(G) > 6r+3 \\Rightarrow K_3 \\not\\preccurlyeq_r G$. ' +
+      'Here $\\operatorname{girth} \\le 7$, so the bound on $\\tilde\\omega_r$ shows only for $r \\le 1$.',
   },
   {
     id: 'sub2',
-    title: 'K<sub>k</sub> with 2 subdivision vertices per edge',
-    plain: 'Kₖ, 2 subdivisions per edge',
+    tab: '$K_k^{(2)}$',
     nested: true,
-    verdict: 'Somewhere dense',
+    verdict: 'somewhere dense',
     tone: 'sd',
     color: 'var(--series-4)',
-    members: [3, 5, 7, 9, 11, 13].map((k) => ({ label: `k=${k}`, family: 'subclique', params: { k, s: 2 } })),
-    explain:
-      'At r = 0 these graphs are barely denser than a tree (density &lt; 1.5). But at r = 1 contracting the ball around each ' +
-      'principal vertex gives the whole clique K<sub>k</sub>: ∇<sub>1</sub> = (k−1)/2 ≈ √n/2 and ω = k grow without bound. ' +
-      'One radius is enough to see every clique, so the class is somewhere dense.',
+    members: [3, 5, 7, 9, 11, 13].map((k) => ({
+      tick: `k=${k}`,
+      label: `$K_{${k}}^{(2)}$`,
+      family: 'subclique',
+      params: { k, s: 2 },
+    })),
+    text: '$K_k \\preccurlyeq_1 K_k^{(2)}$ for every $k$: $\\nabla_1 = \\frac{k-1}{2}$ and $\\omega_1 = k$ are unbounded.',
   },
 ];
 
-function emptyResults(cls) {
-  return cls.members.map(() => ({ n: null, m: null, girth: null, maxDeg: null, density: [], clique: [] }));
-}
+const fmt = (v) => (v == null ? '…' : Number.isInteger(v) ? String(v) : v.toFixed(2));
 
-/**
- * Builds the summary charts and one card per class inside `root`, then measures
- * every member asynchronously (round-robin so all cards fill in together).
- */
-export function mountClassComparison(root, { onOpen, summaryRoot, rSelect, progressEl }) {
-  const state = CLASSES.map((cls) => ({ cls, results: emptyResults(cls) }));
-
-  const summaryDensity = new LineChart(summaryRoot.querySelector('[data-chart=density]'), {
-    height: 240,
-    xScale: 'log',
-    xTitle: 'number of vertices n (log scale)',
-    sharedX: false,
-    endLabels: false,
-    yName: 'best density found',
-  });
-  const summaryClique = new LineChart(summaryRoot.querySelector('[data-chart=clique]'), {
-    height: 240,
-    xScale: 'log',
-    xTitle: 'number of vertices n (log scale)',
-    sharedX: false,
-    endLabels: false,
-    yName: 'largest clique minor found',
-  });
-
-  const cards = state.map(({ cls }) => {
-    const card = document.createElement('article');
-    card.className = `card class-card tone-${cls.tone}`;
-    card.innerHTML = `
-      <header class="class-head">
-        <h3>${cls.title}</h3>
-        <span class="badge tone-${cls.tone}">${cls.verdict}</span>
-      </header>
-      <div class="class-charts">
-        <div><div class="chart-title">Best density found, ∇̃<sub>r</sub></div><div data-chart="density"></div></div>
-        <div><div class="chart-title">Largest clique minor found, ω̃<sub>r</sub></div><div data-chart="clique"></div></div>
-      </div>
-      <p class="class-explain">${cls.explain}</p>
-      <div class="member-chips"><span class="chips-label">Open a member in the explorer:</span></div>
-      <details class="table-view"><summary>Table view</summary><div class="table-wrap"></div></details>`;
-    root.appendChild(card);
-    const chips = card.querySelector('.member-chips');
-    cls.members.forEach((mem) => {
-      const b = document.createElement('button');
-      b.className = 'chip';
-      b.textContent = mem.label;
-      b.addEventListener('click', () => onOpen(mem.family, mem.params));
-      chips.appendChild(b);
-    });
-    const ticks = cls.members.map((mem, i) => ({ x: i, label: mem.label }));
-    const opts = { height: 190, xTicks: ticks, sharedX: true };
-    return {
-      card,
-      density: new LineChart(card.querySelector('[data-chart=density]'), opts),
-      clique: new LineChart(card.querySelector('[data-chart=clique]'), opts),
-      table: card.querySelector('.table-wrap'),
-    };
-  });
-
+export function mountClassComparison({ tabsEl, panelsEl, progressEl, onOpen }) {
+  const state = CLASSES.map((cls) => ({
+    cls,
+    results: cls.members.map(() => ({ n: null, m: null, girth: null, maxDeg: null, density: [], clique: [] })),
+  }));
   const detailOf = (res) =>
-    res.n == null
-      ? ''
-      : `n = ${res.n}, m = ${res.m}, Δ = ${res.maxDeg}, girth = ${res.girth === Infinity ? '∞' : res.girth}`;
+    res.n == null ? '' : `$n = ${res.n}$, $\\operatorname{girth} = ${res.girth === Infinity ? '\\infty' : res.girth}$`;
 
-  function renderClass(i) {
-    const { cls, results } = state[i];
-    const c = cards[i];
-    const mk = (key) =>
-      Array.from({ length: R_CLASS + 1 }, (_, r) => ({
-        name: `r = ${r}`,
-        color: SERIES_COLORS[r],
-        points: cls.members.map((mem, j) => ({
-          x: j,
-          y: results[j][key][r] ?? null,
-          label: mem.label,
-          detail: detailOf(results[j]),
-        })),
-      }));
-    c.density.setData(mk('density'));
-    c.clique.setData(mk('clique'));
-    const head = `<tr><th>member</th><th>n</th><th>m</th><th>Δ</th><th>girth</th>${[...Array(R_CLASS + 1).keys()]
-      .map((r) => `<th>∇̃<sub>${r}</sub></th>`)
-      .join('')}${[...Array(R_CLASS + 1).keys()].map((r) => `<th>ω̃<sub>${r}</sub></th>`).join('')}</tr>`;
-    const rows = cls.members
-      .map((mem, j) => {
-        const res = results[j];
-        const cell = (v) => `<td>${v == null ? '…' : Number.isInteger(v) ? v : v.toFixed(2)}</td>`;
-        return `<tr><td>${mem.label}</td>${cell(res.n)}${cell(res.m)}${cell(res.maxDeg)}<td>${
-          res.girth == null ? '…' : res.girth === Infinity ? '∞' : res.girth
-        }</td>${[...Array(R_CLASS + 1).keys()].map((r) => cell(res.density[r])).join('')}${[
-          ...Array(R_CLASS + 1).keys(),
-        ]
-          .map((r) => cell(res.clique[r]))
-          .join('')}</tr>`;
-      })
-      .join('');
-    c.table.innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
-  }
+  // ----- tabs -----
+  const panels = [];
+  const addTab = (labelTex, build) => {
+    const i = panels.length;
+    const btn = document.createElement('button');
+    btn.className = 'tab';
+    btn.setAttribute('role', 'tab');
+    setMath(btn, labelTex);
+    btn.addEventListener('click', () => select(i));
+    tabsEl.appendChild(btn);
+    const panel = document.createElement('div');
+    panel.className = 'tab-panel';
+    panel.hidden = true;
+    panelsEl.appendChild(panel);
+    panels.push({ btn, panel, ...build(panel) });
+  };
+  const select = (i) => {
+    panels.forEach((p, j) => {
+      p.panel.hidden = i !== j;
+      p.btn.setAttribute('aria-selected', String(i === j));
+    });
+    panels[i].render();
+  };
 
-  function renderSummary() {
-    const r = +rSelect.value;
-    const mk = (key) =>
-      state.map(({ cls, results }) => ({
-        name: cls.plain,
-        color: cls.color,
-        points: cls.members.map((mem, j) => ({
-          x: results[j].n ?? 1,
-          y: results[j][key][r] ?? null,
-          label: mem.label,
-          detail: detailOf(results[j]),
-        })).filter((p) => p.y != null),
-      }));
-    summaryDensity.setData(mk('density'));
-    summaryClique.setData(mk('clique'));
-  }
-  rSelect.addEventListener('input', () => {
-    summaryRoot.querySelectorAll('[data-r-label]').forEach((el) => (el.textContent = rSelect.value));
-    renderSummary();
+  // ----- comparison tab -----
+  addTab('Compare', (panel) => {
+    panel.innerHTML = `
+      <div class="panel-head">
+        <p class="panel-text">Flat $\\tilde\\nabla_r$: bounded expansion. Growth $n^{o(1)}$ with bounded $\\tilde\\omega_r$: nowhere dense.
+          Unbounded $\\tilde\\omega_r$: somewhere dense.</p>
+        <label class="param radius"><span>$r$</span><input type="range" min="0" max="${R_CLASS}" value="1"><output>1</output></label>
+      </div>
+      <div class="two-charts">
+        <div><div class="chart-title">$\\tilde\\nabla_r$ against $n$</div><div data-chart="density"></div></div>
+        <div><div class="chart-title">$\\tilde\\omega_r$ against $n$</div><div data-chart="clique"></div></div>
+      </div>`;
+    typeset(panel);
+    const slider = panel.querySelector('input');
+    const out = panel.querySelector('output');
+    const common = { height: 230, xScale: 'log', xTitle: 'n (log scale)', sharedX: false };
+    const dChart = new LineChart(panel.querySelector('[data-chart=density]'), { ...common, yName: '$\\tilde\\nabla_r$' });
+    const cChart = new LineChart(panel.querySelector('[data-chart=clique]'), { ...common, yName: '$\\tilde\\omega_r$' });
+    const render = () => {
+      const r = +slider.value;
+      const mk = (key) =>
+        state.map(({ cls, results }) => ({
+          name: cls.tab,
+          color: cls.color,
+          points: cls.members
+            .map((mem, j) => ({ x: results[j].n ?? 1, y: results[j][key][r] ?? null, label: mem.label, detail: detailOf(results[j]) }))
+            .filter((p) => p.y != null),
+        }));
+      dChart.setData(mk('density'));
+      cChart.setData(mk('clique'));
+    };
+    slider.addEventListener('input', () => {
+      out.textContent = slider.value;
+      render();
+    });
+    return { render };
   });
 
-  state.forEach((_, i) => renderClass(i));
-  renderSummary();
+  // ----- one tab per class -----
+  CLASSES.forEach((cls, i) => {
+    addTab(cls.tab, (panel) => {
+      panel.innerHTML = `
+        <div class="panel-head">
+          <span class="badge tone-${cls.tone}">${cls.verdict}</span>
+          <p class="panel-text">${cls.text}</p>
+        </div>
+        <div class="two-charts">
+          <div><div class="chart-title">$\\tilde\\nabla_r$</div><div data-chart="density"></div></div>
+          <div><div class="chart-title">$\\tilde\\omega_r$</div><div data-chart="clique"></div></div>
+        </div>
+        <div class="member-chips"><span class="muted">open in explorer:</span></div>
+        <details class="more-inline"><summary>table</summary><div class="table-wrap"></div></details>`;
+      const chips = panel.querySelector('.member-chips');
+      cls.members.forEach((mem) => {
+        const b = document.createElement('button');
+        b.className = 'chip';
+        b.innerHTML = mem.label;
+        b.addEventListener('click', () => onOpen(mem.family, mem.params));
+        chips.appendChild(b);
+      });
+      typeset(panel);
+      const opts = { height: 210, xTicks: cls.members.map((m, j) => ({ x: j, label: m.tick })), sharedX: true };
+      const dChart = new LineChart(panel.querySelector('[data-chart=density]'), opts);
+      const cChart = new LineChart(panel.querySelector('[data-chart=clique]'), opts);
+      const table = panel.querySelector('.table-wrap');
+      const render = () => {
+        const { results } = state[i];
+        const mk = (key) =>
+          Array.from({ length: R_CLASS + 1 }, (_, r) => ({
+            name: `$r = ${r}$`,
+            color: R_COLORS[r],
+            points: cls.members.map((mem, j) => ({
+              x: j,
+              y: results[j][key][r] ?? null,
+              label: mem.label,
+              detail: detailOf(results[j]),
+            })),
+          }));
+        dChart.setData(mk('density'));
+        cChart.setData(mk('clique'));
+        const rs = [...Array(R_CLASS + 1).keys()];
+        setMath(
+          table,
+          `<table><thead><tr><th></th><th>$n$</th>${rs.map((r) => `<th>$\\tilde\\nabla_${r}$</th>`).join('')}` +
+            `${rs.map((r) => `<th>$\\tilde\\omega_${r}$</th>`).join('')}</tr></thead><tbody>` +
+            cls.members
+              .map((mem, j) => {
+                const res = results[j];
+                return `<tr><td>${mem.label}</td><td>${fmt(res.n)}</td>${rs.map((r) => `<td>${fmt(res.density[r])}</td>`).join('')}` +
+                  `${rs.map((r) => `<td>${fmt(res.clique[r])}</td>`).join('')}</tr>`;
+              })
+              .join('') +
+            `</tbody></table>`
+        );
+      };
+      return { render };
+    });
+  });
 
-  // Measure in a worker, member by member, round-robin over classes so all cards fill in together.
+  select(0);
+
+  // ----- measurements in a worker, round-robin over classes -----
   const jobs = [];
   const maxLen = Math.max(...CLASSES.map((c) => c.members.length));
   for (let j = 0; j < maxLen; j++) {
@@ -207,6 +223,8 @@ export function mountClassComparison(root, { onOpen, summaryRoot, rSelect, progr
     });
   }
   let done = 0;
+  const visible = () => panels.find((p) => !p.panel.hidden);
+  progressEl.textContent = `measuring 0/${jobs.length}`;
   const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = (e) => {
     const msg = e.data;
@@ -215,23 +233,22 @@ export function mountClassComparison(root, { onOpen, summaryRoot, rSelect, progr
     } else if (msg.type === 'classResult') {
       const res = state[msg.i].results[msg.j];
       const r = msg.r;
-      // a depth-(r-1) minor is also a depth-r minor, so keep the running maximum
+      // a depth-(r-1) minor is also a depth-r minor: running maximum over r
       res.density[r] = Math.max(msg.density, r ? res.density[r - 1] : 0);
       res.clique[r] = Math.max(msg.clique, r ? res.clique[r - 1] : 0);
-      // in a nested class each member contains the previous one as a subgraph
+      // nested classes: each member contains the previous one as a subgraph
       const prev = state[msg.i].results[msg.j - 1];
       if (CLASSES[msg.i].nested && prev && prev.density[r] != null) {
         res.density[r] = Math.max(res.density[r], prev.density[r]);
         res.clique[r] = Math.max(res.clique[r], prev.clique[r]);
       }
-      renderClass(msg.i);
       if (r === R_CLASS) {
         done++;
-        progressEl.textContent = `Measuring members… ${done}/${jobs.length}`;
-        renderSummary();
+        progressEl.textContent = `measuring ${done}/${jobs.length}`;
       }
+      visible()?.render();
     } else if (msg.type === 'classesDone') {
-      progressEl.textContent = 'All members measured.';
+      progressEl.textContent = '';
       worker.terminate();
     }
   };

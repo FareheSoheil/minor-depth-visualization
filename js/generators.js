@@ -17,14 +17,14 @@ export function gridGraph(w, h, { diagonals = false } = {}) {
       if (diagonals && i + 1 < w && j + 1 < h) G.addEdge(id(i, j), id(i + 1, j + 1));
     }
   }
-  return { G, pos, label: `${w}×${h} ${diagonals ? 'triangulated ' : ''}grid`, info: {} };
+  return { G, pos, label: `$${w} \\times ${h}$ ${diagonals ? 'triangulated ' : ''}grid`, info: {} };
 }
 
 export function randomTree(n, seed = 1) {
   const rand = mulberry32(seed);
   const G = new Graph(n);
   for (let v = 1; v < n; v++) G.addEdge(v, randInt(rand, v));
-  return { G, pos: null, label: `random tree on ${n} vertices`, info: {} };
+  return { G, pos: null, label: `random tree, $n = ${n}$`, info: {} };
 }
 
 /**
@@ -56,7 +56,7 @@ export function subdividedClique(k, s) {
   return {
     G,
     pos,
-    label: `K${sub(k)} with ${s} subdivision vertices per edge`,
+    label: `$K_{${k}}^{(${s})}$`,
     info: { principals: k, s },
   };
 }
@@ -120,102 +120,78 @@ export function highGirthGraph(n, d, g, seed = 1) {
   return {
     G,
     pos: null,
-    label: g > 3 ? `random graph, Δ ≤ ${d}, girth ≥ ${g}` : `random graph, Δ ≤ ${d}`,
+    label: g > 3 ? `random, $\\Delta \\le ${d}$, $\\operatorname{girth} \\ge ${g}$` : `random, $\\Delta \\le ${d}$`,
     info: { d, g },
   };
-}
-
-function sub(x) {
-  const digits = '₀₁₂₃₄₅₆₇₈₉';
-  return String(x)
-    .split('')
-    .map((c) => digits[+c] ?? c)
-    .join('');
 }
 
 const ceilHalf = (s) => Math.ceil(s / 2);
 
 /**
- * Families shown in the explorer. `params` drive the slider UI;
- * `note(params)` returns a short HTML explanation of what to look for.
+ * Families shown in the explorer. `params` drive the slider UI (labels are TeX);
+ * `note(params)` is a one-line formula about what to look for.
  */
 export const FAMILIES = {
   subclique: {
-    name: 'Subdivided clique (Kₖ, s vertices per edge)',
+    name: 'Subdivided clique',
     params: [
-      { key: 'k', label: 'k (clique size)', min: 3, max: 14, value: 6 },
-      { key: 's', label: 's (subdivision vertices per edge)', min: 0, max: 8, value: 2 },
+      { key: 'k', label: '$k$', title: 'clique size', min: 3, max: 14, value: 6 },
+      { key: 's', label: '$s$', title: 'subdivision vertices per edge', min: 0, max: 8, value: 2 },
     ],
     build: (p) => subdividedClique(p.k, p.s),
     note: (p) =>
-      `Each edge of K<sub>${p.k}</sub> became a path with ${p.s} internal vertices. ` +
-      `Contracting the radius-<i>r</i> ball around every principal vertex swallows ` +
-      `all subdivision vertices once 2<i>r</i> ≥ s, so K<sub>${p.k}</sub> is a depth-<i>r</i> minor for ` +
-      `<b><i>r</i> ≥ ${ceilHalf(p.s)}</b> and then ∇<sub><i>r</i></sub> ≥ (k−1)/2 = ${((p.k - 1) / 2).toFixed(1)}. ` +
-      `Below that radius the graph looks almost like a tree (density close to 1). ` +
-      `Fixing s and letting k grow gives a <b>somewhere dense</b> class; letting s grow with k gives ` +
-      `a class of <b>bounded expansion</b>.`,
+      `$K_{${p.k}}^{(${p.s})}$: each edge of $K_{${p.k}}$ subdivided ${p.s} times. ` +
+      `$K_{${p.k}} \\preccurlyeq_r G$ for $r \\ge \\lceil s/2 \\rceil = ${ceilHalf(p.s)}$, ` +
+      `so $\\nabla_r(G) \\ge \\frac{k-1}{2} = ${((p.k - 1) / 2).toFixed(1)}$.`,
   },
   grid: {
-    name: 'Grid (planar)',
+    name: 'Grid',
     params: [
-      { key: 'w', label: 'width', min: 3, max: 30, value: 10 },
-      { key: 'h', label: 'height', min: 3, max: 30, value: 10 },
+      { key: 'w', label: '$w$', title: 'width', min: 3, max: 30, value: 10 },
+      { key: 'h', label: '$h$', title: 'height', min: 3, max: 30, value: 10 },
     ],
     build: (p) => gridGraph(p.w, p.h),
-    note: () =>
-      `Grids are planar and every minor of a planar graph is planar, with fewer than 3|V| edges. ` +
-      `So ∇<sub><i>r</i></sub>(G) &lt; 3 for <i>every</i> radius: planar graphs have <b>bounded expansion</b>, ` +
-      `in fact even bounded ∇<sub>∞</sub>. Watch the profile chart level off below 3.`,
+    note: () => `Planar, and minors of planar graphs are planar: $\\nabla_r(G) < 3$ for all $r$.`,
   },
   trigrid: {
-    name: 'Triangulated grid (planar)',
+    name: 'Triangulated grid',
     params: [
-      { key: 'w', label: 'width', min: 3, max: 30, value: 10 },
-      { key: 'h', label: 'height', min: 3, max: 30, value: 10 },
+      { key: 'w', label: '$w$', title: 'width', min: 3, max: 30, value: 10 },
+      { key: 'h', label: '$h$', title: 'height', min: 3, max: 30, value: 10 },
     ],
     build: (p) => gridGraph(p.w, p.h, { diagonals: true }),
-    note: () =>
-      `A grid with one diagonal per square: still planar, but already close to 3|V| edges, ` +
-      `so ∇<sub>0</sub> is near the planar ceiling and contracting cannot push it past 3.`,
+    note: () => `Planar with $|E| \\approx 3|V|$: $\\nabla_0$ is already close to the ceiling $\\nabla_r < 3$.`,
   },
   tree: {
     name: 'Random tree',
     params: [
-      { key: 'n', label: 'n (vertices)', min: 5, max: 400, value: 80 },
-      { key: 'seed', label: 'seed', min: 1, max: 50, value: 1 },
+      { key: 'n', label: '$n$', title: 'number of vertices', min: 5, max: 400, value: 80 },
+      { key: 'seed', label: 'seed', title: 'random seed', min: 1, max: 50, value: 1 },
     ],
     build: (p) => randomTree(p.n, p.seed),
-    note: () =>
-      `Every minor of a forest is a forest, which has fewer than |V| edges, so ∇<sub><i>r</i></sub> &lt; 1 for all <i>r</i>.`,
+    note: () => `Minors of forests are forests: $\\nabla_r(G) < 1$ for all $r$.`,
   },
   bdeg: {
-    name: 'Random bounded-degree graph',
+    name: 'Bounded degree',
     params: [
-      { key: 'n', label: 'n (vertices)', min: 10, max: 800, value: 150 },
-      { key: 'd', label: 'Δ (max degree)', min: 2, max: 8, value: 3 },
-      { key: 'seed', label: 'seed', min: 1, max: 50, value: 1 },
+      { key: 'n', label: '$n$', title: 'number of vertices', min: 10, max: 800, value: 150 },
+      { key: 'd', label: '$\\Delta$', title: 'maximum degree', min: 2, max: 8, value: 3 },
+      { key: 'seed', label: 'seed', title: 'random seed', min: 1, max: 50, value: 1 },
     ],
     build: (p) => highGirthGraph(p.n, p.d, 3, p.seed),
-    note: (p) =>
-      `A branch set of radius <i>r</i> has at most 1+Δ+…+Δ<sup><i>r</i></sup> vertices, each with ≤ Δ edges, ` +
-      `so ∇<sub><i>r</i></sub> ≤ Δ<sup><i>r</i>+1</sup> = ${p.d}<sup><i>r</i>+1</sup>. That bound depends only on <i>r</i>: ` +
-      `graphs of bounded degree form a class of <b>bounded expansion</b>, although ∇<sub><i>r</i></sub> may grow ` +
-      `exponentially in <i>r</i>.`,
+    note: (p) => `$\\nabla_r(G) \\le \\Delta^{r+1} = ${p.d}^{r+1}$: depends on $r$ only, so bounded expansion.`,
   },
   highgirth: {
-    name: 'High girth, growing degree',
+    name: 'High girth',
     params: [
-      { key: 'd', label: 'Δ (max degree)', min: 3, max: 8, value: 5 },
-      { key: 'g', label: 'g (minimum girth)', min: 3, max: 10, value: 5 },
-      { key: 'n', label: 'n (vertices)', min: 10, max: 1500, value: 160 },
-      { key: 'seed', label: 'seed', min: 1, max: 50, value: 1 },
+      { key: 'd', label: '$\\Delta$', title: 'maximum degree', min: 3, max: 8, value: 5 },
+      { key: 'g', label: '$g$', title: 'minimum girth', min: 3, max: 10, value: 5 },
+      { key: 'n', label: '$n$', title: 'number of vertices', min: 10, max: 1500, value: 160 },
+      { key: 'seed', label: 'seed', title: 'random seed', min: 1, max: 50, value: 1 },
     ],
     build: (p) => highGirthGraph(p.n, p.d, p.g, p.seed),
-    note: (p) =>
-      `A cycle of length ℓ in a depth-<i>r</i> minor comes from a cycle of length ≤ ℓ(2<i>r</i>+1) in G, ` +
-      `so every depth-<i>r</i> minor has girth ≥ g/(2<i>r</i>+1); once g &gt; 3(2<i>r</i>+1) = ${3 * 2 + 3} (for <i>r</i>=1) ` +
-      `it contains no triangle, let alone a big clique. Yet ∇<sub>0</sub> ≈ Δ/2 already. ` +
-      `The class {G : girth(G) ≥ Δ(G)} is therefore <b>nowhere dense but not of bounded expansion</b>.`,
+    note: () =>
+      `$H \\preccurlyeq_r G \\Rightarrow \\operatorname{girth}(H) \\ge \\frac{\\operatorname{girth}(G)}{2r+1}$, ` +
+      `while $\\nabla_0(G) \\approx \\Delta/2$.`,
   },
 };

@@ -5,6 +5,7 @@ import { searchDenseMinor, evaluateCenters, degeneracy } from './minor.js';
 import { GraphCanvas, drawGraphScene, drawMinorScene } from './render.js';
 import { LineChart } from './charts.js';
 import { mountClassComparison } from './classes.js';
+import { typeset, setMath } from './math.js';
 
 const R_MAX = 6;
 const $ = (id) => document.getElementById(id);
@@ -19,7 +20,6 @@ const state = {
   search: null,
   hoverSet: -1,
   profile: { density: [], clique: [] },
-  profileToken: 0,
 };
 
 // ---------- views ----------
@@ -31,7 +31,7 @@ function showTooltip(e, html) {
     tooltip.hidden = true;
     return;
   }
-  tooltip.innerHTML = html;
+  setMath(tooltip, html);
   tooltip.hidden = false;
   const pad = 14;
   const tw = tooltip.offsetWidth;
@@ -51,8 +51,7 @@ function currentWitness() {
 }
 
 function setInfo(M, i) {
-  const size = M.sets[i].length;
-  return `branch set #${i}: ${size} vertex${size === 1 ? '' : 'es'}, radius ${M.radius[i]}, centre ${M.centerOf[i]}`;
+  return `$B_{${i}}$: $|B_{${i}}| = ${M.sets[i].length}$, $\\operatorname{rad} = ${M.radius[i]}$`;
 }
 
 const gView = new GraphCanvas($('gCanvas'), {
@@ -64,12 +63,7 @@ const gView = new GraphCanvas($('gCanvas'), {
     drawViews();
     if (v < 0) return showTooltip(null);
     const o = M.owner[v];
-    showTooltip(
-      e,
-      `<b>vertex ${v}</b> · degree ${state.graph.G.degree(v)}<br>${setInfo(M, o)}<br>` +
-        `${witness.has(o) ? 'part of the highlighted witness' : 'not in the witness'}<br>` +
-        `<span class="muted">click to ${state.manual?.includes(v) ? 'remove it as a' : 'make it a'} centre</span>`
-    );
+    showTooltip(e, `$v_{${v}}$, $\\deg = ${state.graph.G.degree(v)}$<br>${setInfo(M, o)}${witness.has(o) ? ' ✓' : ''}`);
   },
   onClick(v) {
     if (!state.search || state.r === 0) return;
@@ -88,11 +82,7 @@ const hView = new GraphCanvas($('hCanvas'), {
     state.hoverSet = i;
     drawViews();
     if (i < 0) return showTooltip(null);
-    showTooltip(
-      e,
-      `<b>minor vertex ${i}</b> · degree ${res.minor.H.degree(i)}<br>${setInfo(res.minor, i)}<br>` +
-        `${witness.has(i) ? 'part of the highlighted witness' : 'not in the witness'}`
-    );
+    showTooltip(e, `${setInfo(res.minor, i)}${witness.has(i) ? ' ✓' : ''}<br>$\\deg_H = ${res.minor.H.degree(i)}$`);
   },
 });
 
@@ -134,6 +124,7 @@ function initControls() {
     state.r = +rIn.value;
     updateRadiusLabels();
     profileChart.setMarkX(state.r);
+    setMath($('minorLabel'), `$H \\preccurlyeq_{${state.r}} G$`);
     debounce('recompute', recompute, 120);
   });
   updateRadiusLabels();
@@ -142,10 +133,6 @@ function initControls() {
     state.manual = null;
     recompute({ budget: 1500 });
   });
-  $('clearCenters').addEventListener('click', () => {
-    state.manual = [];
-    recompute();
-  });
   for (const el of document.querySelectorAll('input[name=highlight]')) {
     el.addEventListener('change', () => {
       state.highlight = el.value;
@@ -153,6 +140,8 @@ function initControls() {
       drawViews();
     });
   }
+  typeset(document.body);
+  setMath($('minorLabel'), `$H \\preccurlyeq_{${state.r}} G$`);
 }
 
 function updateRadiusLabels() {
@@ -166,6 +155,7 @@ function renderParams() {
   for (const p of fam.params) {
     const row = document.createElement('label');
     row.className = 'param';
+    row.title = p.title ?? '';
     const out = document.createElement('output');
     out.textContent = state.params[p.key];
     const inp = document.createElement('input');
@@ -180,7 +170,7 @@ function renderParams() {
       debounce('regen', regenerate, 300);
     });
     const name = document.createElement('span');
-    name.textContent = p.label;
+    setMath(name, p.label);
     row.append(name, inp, out);
     box.appendChild(row);
   }
@@ -192,8 +182,8 @@ function debounce(key, fn, ms) {
   timers[key] = setTimeout(fn, ms);
 }
 
-function setStatus(text) {
-  $('status').textContent = text;
+function setStatus(html) {
+  setMath($('status'), html);
 }
 
 // ---------- graph & search ----------
@@ -209,7 +199,7 @@ function loadFamily(familyId, params = null) {
 }
 
 function regenerate() {
-  setStatus('Building graph…');
+  setStatus('building graph…');
   setTimeout(() => {
     const fam = FAMILIES[state.familyId];
     const built = fam.build(state.params);
@@ -226,8 +216,8 @@ function regenerate() {
     gView.setBounds(pos);
     hView.setBounds(pos);
     gView.setPoints(pos);
-    $('graphLabel').textContent = built.label;
-    $('familyNote').innerHTML = fam.note(state.params);
+    setMath($('graphLabel'), `$G$ = ${built.label}`);
+    setMath($('familyNote'), fam.note(state.params));
     recompute();
     computeProfile();
   }, 10);
@@ -235,21 +225,15 @@ function regenerate() {
 
 function recompute({ budget } = {}) {
   if (!state.graph) return;
-  setStatus(state.manual ? 'Evaluating your centres…' : 'Searching for a dense depth-r minor…');
+  setStatus('searching…');
   setTimeout(() => {
     const { G } = state.graph;
     if (state.manual) {
       state.search = evaluateCenters(G, state.manual, state.r);
-      setStatus(
-        `Manual mode: ${state.manual.length} centre${state.manual.length === 1 ? '' : 's'} grown to radius ≤ ${state.r}. ` +
-          `Click vertices to add or remove centres; “Optimize” returns to the automatic search.`
-      );
+      setStatus(`your ${state.manual.length} centres · click vertices to toggle · Optimize to search again`);
     } else {
       state.search = searchDenseMinor(G, state.r, { timeBudget: budget ?? (G.n > 500 ? 600 : 350), maxStall: budget ? 3000 : 500 });
-      setStatus(
-        `Automatic search: best of ${state.search.trials} candidate minors in ${Math.round(state.search.ms)} ms. ` +
-          `Click a vertex to switch to choosing centres by hand.`
-      );
+      setStatus(`best of ${state.search.trials} minors · hover to match branch sets · click vertices to pick centres`);
     }
     mergeProfile(state.r, state.search);
     updateStats();
@@ -297,56 +281,58 @@ function updateStats() {
   const s = state.graph.stats;
   const { res, witness } = currentWitness();
   const M = res.minor;
-  const bigSets = M.sets.filter((b) => b.length > 1).length;
-  const wEdges = [...witness].reduce((acc, a) => acc + M.H.adj[a].filter((b) => witness.has(b)).length, 0) / 2;
-  $('statsG').innerHTML = `
-    <div class="stat"><span>|V(G)|</span><b>${s.n}</b></div>
-    <div class="stat"><span>|E(G)|</span><b>${s.m}</b></div>
-    <div class="stat"><span>|E|/|V|</span><b>${fmt(s.m / Math.max(s.n, 1))}</b></div>
-    <div class="stat"><span>max degree Δ</span><b>${s.maxDeg}</b></div>
-    <div class="stat"><span>degeneracy</span><b>${s.degen}</b></div>
-    <div class="stat"><span>girth</span><b>${s.girth == null ? '–' : s.girth === Infinity ? '∞' : s.girth}</b></div>`;
-  $('statsH').innerHTML = `
-    <div class="stat"><span>|V(H)|</span><b>${M.H.n}</b></div>
-    <div class="stat"><span>|E(H)|</span><b>${M.H.m}</b></div>
-    <div class="stat"><span>contracted sets</span><b>${bigSets}</b></div>
-    <div class="stat"><span>largest radius used</span><b>${Math.max(0, ...M.radius)}</b></div>
-    <div class="stat"><span>witness</span><b>${witness.size} vertices, ${wEdges} edges</b></div>
-    <div class="stat"><span>largest clique in H</span><b>K<sub>${res.clique.length}</sub></b></div>`;
+  const big = M.sets.filter((b) => b.length > 1).length;
+  const girthTex = s.girth == null ? '?' : s.girth === Infinity ? '\\infty' : s.girth;
+  const stat = (tex) => `<span>${tex}</span>`;
+  setMath(
+    $('statsG'),
+    [
+      `$|V| = ${s.n}$`,
+      `$|E| = ${s.m}$`,
+      `$\\Delta = ${s.maxDeg}$`,
+      `$\\operatorname{degen} = ${s.degen}$`,
+      `$\\operatorname{girth} = ${girthTex}$`,
+    ].map(stat).join('')
+  );
+  setMath(
+    $('statsH'),
+    [
+      `$|V| = ${M.H.n}$`,
+      `$|E| = ${M.H.m}$`,
+      `${big} contracted sets`,
+      `$\\max \\operatorname{rad} = ${Math.max(0, ...M.radius)}$`,
+      `witness: $${witness.size}$ vertices`,
+    ].map(stat).join('')
+  );
   $('heroDensity').textContent = fmt(state.search.best.density);
   $('heroClique').textContent = state.search.bestClique.clique.length;
   $('heroBase').textContent = fmt(s.m / Math.max(s.n, 1));
 }
 
 const profileChart = new LineChart($('profileChart'), {
-  height: 220,
-  xTicks: Array.from({ length: R_MAX + 1 }, (_, r) => ({ x: r, label: `r=${r}` })),
-  xTitle: 'radius r',
+  height: 200,
+  xTicks: Array.from({ length: R_MAX + 1 }, (_, r) => ({ x: r, label: String(r) })),
+  xTitle: 'r',
   sharedX: true,
   ariaLabel: 'Best density of a depth-r minor found, for r = 0 to 6',
-});
-const profileCliqueChart = new LineChart($('profileCliqueChart'), {
-  height: 220,
-  xTicks: Array.from({ length: R_MAX + 1 }, (_, r) => ({ x: r, label: `r=${r}` })),
-  xTitle: 'radius r',
-  sharedX: true,
-  yFormat: (v) => (v == null ? '–' : String(Math.round(v))),
-  ariaLabel: 'Largest clique depth-r minor found, for r = 0 to 6',
 });
 
 function renderProfile() {
   const P = state.profile;
-  const points = (arr) => arr.map((y, r) => ({ x: r, y, label: `radius r = ${r}` }));
-  profileChart.setData([{ name: '∇̃ᵣ', color: 'var(--series-1)', points: points(P.density) }]);
-  profileCliqueChart.setData([{ name: 'ω̃ᵣ', color: 'var(--series-2)', points: points(P.clique) }]);
   profileChart.markX = state.r;
-  profileCliqueChart.markX = state.r;
-  profileChart.render();
-  profileCliqueChart.render();
-  $('profileTable').innerHTML =
-    `<table><thead><tr><th>r</th>${P.density.map((_, r) => `<th>${r}</th>`).join('')}</tr></thead><tbody>` +
-    `<tr><th>∇̃<sub>r</sub></th>${P.density.map((v) => `<td>${fmt(v)}</td>`).join('')}</tr>` +
-    `<tr><th>ω̃<sub>r</sub></th>${P.clique.map((v) => `<td>${fmt(v)}</td>`).join('')}</tr></tbody></table>`;
+  profileChart.setData([
+    {
+      name: '$\\tilde\\nabla_r$',
+      color: 'var(--series-1)',
+      points: P.density.map((y, r) => ({ x: r, y, label: `$r = ${r}$`, detail: `$\\tilde\\omega_r = ${fmt(P.clique[r])}$` })),
+    },
+  ]);
+  setMath(
+    $('profileTable'),
+    `<table><thead><tr><th>$r$</th>${P.density.map((_, r) => `<th>${r}</th>`).join('')}</tr></thead><tbody>` +
+      `<tr><th>$\\tilde\\nabla_r$</th>${P.density.map((v) => `<td>${fmt(v)}</td>`).join('')}</tr>` +
+      `<tr><th>$\\tilde\\omega_r$</th>${P.clique.map((v) => `<td>${fmt(v)}</td>`).join('')}</tr></tbody></table>`
+  );
 }
 
 // ---------- boot ----------
@@ -354,9 +340,9 @@ function renderProfile() {
 initControls();
 loadFamily(state.familyId);
 
-mountClassComparison($('classGrid'), {
-  summaryRoot: $('classSummary'),
-  rSelect: $('classRadius'),
+mountClassComparison({
+  tabsEl: $('classTabs'),
+  panelsEl: $('classPanels'),
   progressEl: $('classProgress'),
   onOpen(family, params) {
     loadFamily(family, params);

@@ -1,6 +1,8 @@
 // Minimal SVG line chart: thin 2px lines, ringed markers, recessive grid,
 // legend + direct end labels, and a hover layer (crosshair or nearest point).
 
+import { typeset } from './math.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 
 function svg(tag, attrs = {}, parent) {
@@ -43,7 +45,7 @@ export class LineChart {
    */
   constructor(container, opts = {}) {
     this.container = container;
-    this.opts = { height: 200, xScale: 'linear', sharedX: true, endLabels: true, yFormat: fmt, ...opts };
+    this.opts = { height: 200, xScale: 'linear', sharedX: true, endLabels: false, yFormat: fmt, ...opts };
     this.series = [];
     this.markX = null;
     container.classList.add('chart');
@@ -96,6 +98,7 @@ export class LineChart {
         item.innerHTML = `<span class="legend-swatch" style="background:${s.color}"></span>${s.name}`;
         this.legend.appendChild(item);
       }
+      typeset(this.legend);
     }
 
     const pts = this.series.flatMap((s) => s.points.filter((p) => p.y != null));
@@ -232,6 +235,7 @@ export class LineChart {
         `<div class="tt-row">${this.opts.yName ?? 'value'}<b>${this.opts.yFormat(p.y)}</b></div>`;
     }
     this.tooltip.innerHTML = html;
+    typeset(this.tooltip);
     this.tooltip.hidden = false;
     const tw = this.tooltip.offsetWidth;
     const left = mx + 14 + tw > rect.width ? mx - 14 - tw : mx + 14;

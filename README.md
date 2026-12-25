@@ -6,7 +6,7 @@ that to compare **bounded expansion**, **nowhere dense** and **somewhere dense**
 
 **Live page:** <https://farehesoheil.github.io/minor-depth-visualization/>
 
-No build step and no dependencies: plain HTML, CSS and ES modules.
+No build step: plain HTML, CSS and ES modules. Math is typeset with [KaTeX](https://katex.org), loaded from a CDN.
 
 ## Run it
 
@@ -88,6 +88,7 @@ js/graph.js         graph data structure, BFS, girth
 js/layout.js        force-directed layout
 js/render.js        canvas drawing of G and H
 js/charts.js        small SVG line-chart component
+js/math.js          KaTeX auto-render helper
 tests/              node:test unit tests for the algorithms
 ```
 

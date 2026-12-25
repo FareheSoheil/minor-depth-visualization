@@ -4,6 +4,8 @@ An interactive web page about **shallow (depth-r) minors** in structural sparsit
 how contracting connected pieces of radius ≤ r can make a sparse-looking graph dense, and uses
 that to compare **bounded expansion**, **nowhere dense** and **somewhere dense** graph classes.
 
+**Live page:** <https://farehesoheil.github.io/minor-depth-visualization/>
+
 No build step and no dependencies: plain HTML, CSS and ES modules.
 
 ## Run it
